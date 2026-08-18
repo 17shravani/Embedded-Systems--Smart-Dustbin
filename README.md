@@ -1,4 +1,5 @@
 # 🚮 Smart Dustbin – Industry-Oriented Embedded System
+<img width="1917" height="909" alt="Screenshot 2026-08-18 170449" src="https://github.com/user-attachments/assets/3fa7b3fe-0a66-4772-aa09-3ac2a0be2a2d" />
 
 [![Platform](https://img.shields.io/badge/Platform-ESP32%20%7C%20Arduino%20UNO-blue.svg)](https://www.espressif.com/)
 [![Simulation](https://img.shields.io/badge/Simulation-Wokwi%20%7C%20Tinkercad-green.svg)](https://wokwi.com/)
