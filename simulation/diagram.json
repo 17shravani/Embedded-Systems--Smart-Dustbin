@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "author": "Smart Dustbin Team",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "ultrasonic_hand",
+      "top": -160,
+      "left": -150,
+      "attrs": {
+        "distance": "40"
+      }
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "ultrasonic_level",
+      "top": -160,
+      "left": 150,
+      "attrs": {
+        "distance": "35"
+      }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "servo_lid",
+      "top": 180,
+      "left": -180,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-ssd1306",
+      "id": "oled_display",
+      "top": 180,
+      "left": 120,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_red",
+      "top": 50,
+      "left": 220,
+      "attrs": {
+        "color": "red"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_green",
+      "top": 10,
+      "left": 220,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "buzzer",
+      "top": 100,
+      "left": 220,
+      "attrs": {
+        "hasPullup": ""
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_red",
+      "top": 70,
+      "left": 270,
+      "attrs": {
+        "resistance": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_green",
+      "top": 30,
+      "left": 270,
+      "attrs": {
+        "resistance": "220"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:5V",
+      "ultrasonic_hand:VCC",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:GND.1",
+      "ultrasonic_hand:GND",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:5",
+      "ultrasonic_hand:TRIG",
+      "blue",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:18",
+      "ultrasonic_hand:ECHO",
+      "cyan",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:5V",
+      "ultrasonic_level:VCC",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:GND.1",
+      "ultrasonic_level:GND",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:19",
+      "ultrasonic_level:TRIG",
+      "orange",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:23",
+      "ultrasonic_level:ECHO",
+      "yellow",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:5V",
+      "servo_lid:V+",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:GND.2",
+      "servo_lid:GND",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:13",
+      "servo_lid:PWM",
+      "purple",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:3V3",
+      "oled_display:VCC",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:GND.2",
+      "oled_display:GND",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:21",
+      "oled_display:SDA",
+      "green",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:22",
+      "oled_display:SCL",
+      "white",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:2",
+      "led_red:A",
+      "red",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "led_red:C",
+      "r_red:1",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "r_red:2",
+      "esp:GND.1",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:4",
+      "led_green:A",
+      "green",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "led_green:C",
+      "r_green:1",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "r_green:2",
+      "esp:GND.1",
+      "black",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:15",
+      "buzzer:1",
+      "purple",
+      [
+        "v0"
+      ]
+    ],
+    [
+      "esp:GND.2",
+      "buzzer:2",
+      "black",
+      [
+        "v0"
+      ]
+    ]
+  ],
+  "dependencies": {}
+}

@@ -1,0 +1,4 @@
+[wokwi]
+version = 1
+firmware = 'arduino_code/SmartDustbin_ESP32_Advanced/SmartDustbin_ESP32_Advanced.ino'
+elf = ''

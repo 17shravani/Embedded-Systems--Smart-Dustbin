@@ -1,0 +1,36 @@
+{
+  "device_id": "SMART-BIN-NODE-001",
+  "firmware_version": "2.1.0",
+  "system_uptime_seconds": 1845,
+  "sensors": {
+    "hand_proximity": {
+      "distance_cm": 11.4,
+      "detected": true,
+      "threshold_cm": 15.0
+    },
+    "waste_level": {
+      "distance_cm": 7.2,
+      "total_bin_height_cm": 40.0,
+      "waste_depth_cm": 32.8,
+      "fill_percentage": 86.3
+    }
+  },
+  "actuators": {
+    "servo_lid": {
+      "state": "OPEN",
+      "angle_degrees": 95,
+      "mode": "AUTO_PROXIMITY"
+    },
+    "indicators": {
+      "green_led": false,
+      "red_led": true,
+      "buzzer_active": true
+    }
+  },
+  "network": {
+    "wifi_mode": "AP",
+    "ip_address": "192.168.4.1",
+    "web_dashboard_url": "http://192.168.4.1"
+  },
+  "health_status": "CRITICAL_FULL"
+}

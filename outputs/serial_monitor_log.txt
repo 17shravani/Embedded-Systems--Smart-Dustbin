@@ -1,0 +1,26 @@
+=======================================================
+  Smart Dustbin – Industry-Oriented Embedded System
+  Initializing Hardware Subsystems & WiFi...
+=======================================================
+[+] Initializing GPIO Pins... Done.
+[+] Servo attached to GPIO 13 (0 deg).
+[+] SSD1306 OLED Display Allocated @ 0x3C.
+[+] WiFi Access Point Started: SmartDustbin-ESP32
+[+] Web Dashboard IP Address: http://192.168.4.1
+[+] HTTP Web Telemetry Server Running.
+[+] System Ready. Entering Main Control Loop.
+
+{"timestamp_ms":1000,"hand_dist_cm":45.20,"waste_dist_cm":40.00,"fill_pct":0.0,"lid_state":"CLOSED","status":"NORMAL_OK"}
+{"timestamp_ms":2000,"hand_dist_cm":44.80,"waste_dist_cm":38.50,"fill_pct":3.9,"lid_state":"CLOSED","status":"NORMAL_OK"}
+[EVENT] Hand Detected (12.1 cm <= 15.0 cm) -> Opening Lid (95 deg)
+{"timestamp_ms":3000,"hand_dist_cm":12.10,"waste_dist_cm":38.50,"fill_pct":3.9,"lid_state":"OPEN","status":"NORMAL_OK"}
+{"timestamp_ms":4000,"hand_dist_cm":8.40,"waste_dist_cm":38.50,"fill_pct":3.9,"lid_state":"OPEN","status":"NORMAL_OK"}
+{"timestamp_ms":5000,"hand_dist_cm":7.90,"waste_dist_cm":30.20,"fill_pct":25.8,"lid_state":"OPEN","status":"NORMAL_OK"}
+[EVENT] Hand Cleared & Timeout Expired -> Closing Lid (0 deg)
+{"timestamp_ms":6000,"hand_dist_cm":43.00,"waste_dist_cm":30.20,"fill_pct":25.8,"lid_state":"CLOSED","status":"NORMAL_OK"}
+{"timestamp_ms":7000,"hand_dist_cm":44.10,"waste_dist_cm":21.00,"fill_pct":50.0,"lid_state":"CLOSED","status":"NORMAL_OK"}
+[WARN] Waste Level Reached 70.0% -> Activating Warning Yellow State
+{"timestamp_ms":8000,"hand_dist_cm":45.00,"waste_dist_cm":13.40,"fill_pct":70.0,"lid_state":"CLOSED","status":"WARNING"}
+[CRITICAL] Bin Full Threshold Exceeded (85.0%) -> Red LED & Buzzer Alarm ACTIVE
+{"timestamp_ms":9000,"hand_dist_cm":43.80,"waste_dist_cm":7.70,"fill_pct":85.0,"lid_state":"CLOSED","status":"CRITICAL_FULL"}
+{"timestamp_ms":10000,"hand_dist_cm":10.20,"waste_dist_cm":7.70,"fill_pct":85.0,"lid_state":"OPEN","status":"CRITICAL_FULL"}

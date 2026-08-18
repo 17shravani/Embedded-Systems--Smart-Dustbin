@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Dustbin - Industrial IoT Command Center & Digital Twin</title>
+  <!-- Chart.js and FontAwesome -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --bg-main: #060913;
+      --bg-panel: #0d1527;
+      --bg-card: #141f36;
+      --bg-card-hover: #1b2a4a;
+      --border-color: #213354;
+      --border-glow: rgba(0, 210, 255, 0.4);
+      --accent-cyan: #00d2ff;
+      --accent-blue: #3b82f6;
+      --accent-green: #10b981;
+      --accent-yellow: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-purple: #8b5cf6;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top Navigation Bar */
+    header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-color);
+      padding: 14px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: #fff;
+      box-shadow: 0 0 15px var(--border-glow);
+    }
+    .brand-title h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #fff, var(--accent-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-title p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--accent-green);
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--accent-green);
+      transition: all 0.3s ease;
+    }
+    .pulse-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+      animation: pulseAnim 1.4s infinite;
+    }
+    @keyframes pulseAnim {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.4; }
+    }
+
+    /* Main Dashboard Grid */
+    .dashboard-container {
+      max-width: 1700px;
+      margin: 0 auto;
+      padding: 24px 32px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 420px 1fr 380px;
+      gap: 24px;
+      flex: 1;
+    }
+
+    /* Common Card Styling */
+    .dash-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 12px;
+    }
+    .card-header h2 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* -------------------------------------------------------------
+       COLUMN 1: VIRTUAL PHYSICAL TWIN
+       ------------------------------------------------------------- */
+    .dustbin-viewport {
+      height: 270px;
+      background: radial-gradient(circle at center, #17233f 0%, #0c1322 100%);
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border: 1px solid var(--border-color);
+    }
+    .bin-rig {
+      width: 160px;
+      height: 200px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    /* Lid */
+    .bin-lid {
+      width: 170px;
+      height: 24px;
+      background: linear-gradient(180deg, #64748b, #334155);
+      border-radius: 10px 10px 3px 3px;
+      position: relative;
+      transform-origin: 12px 20px;
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 10;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.6);
+      border-top: 1px solid #94a3b8;
+    }
+    .bin-lid.lid-open {
+      transform: rotate(-80deg);
+    }
+    .lid-handle {
+      width: 36px;
+      height: 9px;
+      background: #cbd5e1;
+      border-radius: 4px;
+      position: absolute;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    /* Dustbin Body */
+    .bin-body {
+      width: 146px;
+      height: 172px;
+      background: #1e293b;
+      border: 3px solid #475569;
+      border-top: none;
+      border-radius: 0 0 18px 18px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column-reverse;
+      box-shadow: inset 0 0 25px rgba(0,0,0,0.8);
+    }
+    .waste-level-fill {
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(180deg, var(--accent-green), #059669);
+      transition: height 0.35s ease, background 0.35s ease;
+      position: relative;
+    }
+    .waste-level-fill.state-warn {
+      background: linear-gradient(180deg, var(--accent-yellow), #d97706);
+    }
+    .waste-level-fill.state-danger {
+      background: linear-gradient(180deg, var(--accent-red), #b91c1c);
+    }
+    .waste-level-fill::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: rgba(255,255,255,0.4);
+    }
+
+    /* Ultrasonic Sensor Radar Rings */
+    .sonar-emitter {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .sonar-icon {
+      font-size: 24px;
+      color: var(--accent-cyan);
+      animation: handBounce 2s ease-in-out infinite;
+    }
+    @keyframes handBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    /* Interactive Sliders */
+    .slider-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .slider-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+    .slider-info span { color: var(--text-muted); }
+    .slider-info strong { color: var(--text-main); font-size: 14px; }
+    input[type=range] {
+      width: 100%;
+      height: 7px;
+      background: #25334d;
+      border-radius: 5px;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      cursor: pointer;
+      box-shadow: 0 0 12px var(--accent-cyan);
+    }
+
+    /* -------------------------------------------------------------
+       COLUMN 2: ANALYTICS & EDGE FORECASTING
+       ------------------------------------------------------------- */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .kpi-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .kpi-box:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-glow);
+    }
+    .kpi-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      background: rgba(0, 210, 255, 0.12);
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+    .kpi-meta h3 { font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
+    .kpi-meta .kpi-value { font-size: 24px; font-weight: 700; color: #fff; margin-top: 3px; }
+
+    /* Edge Insights Row */
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .insight-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+    .insight-card span { font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
+    .insight-card h4 { font-size: 18px; font-weight: 700; color: var(--accent-cyan); margin-top: 4px; }
+
+    .chart-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 18px;
+      height: 250px;
+      position: relative;
+    }
+
+    /* -------------------------------------------------------------
+       COLUMN 3: HARDWARE MATRIX & COMMAND CENTER
+       ------------------------------------------------------------- */
+    /* Virtual OLED Display Screen */
+    .oled-hardware-unit {
+      background: #000;
+      border: 4px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      font-family: 'Consolas', monospace;
+      font-size: 13px;
+      color: #38bdf8;
+      box-shadow: inset 0 0 15px rgba(56, 189, 248, 0.2), 0 4px 15px rgba(0,0,0,0.8);
+      line-height: 1.5;
+    }
+    .oled-header {
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      font-weight: bold;
+    }
+    .oled-prog-track {
+      background: #1e293b;
+      height: 8px;
+      border-radius: 4px;
+      margin: 6px 0;
+      overflow: hidden;
+      border: 1px solid #38bdf8;
+    }
+    .oled-prog-bar {
+      height: 100%;
+      background: #38bdf8;
+      width: 0%;
+      transition: width 0.3s;
+    }
+
+    /* GPIO Pin Status */
+    .gpio-matrix {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .gpio-cell {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .led-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #334155;
+    }
+    .led-dot.green-active { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+    .led-dot.red-active { background: var(--accent-red); box-shadow: 0 0 8px var(--accent-red); }
+    .led-dot.blue-active { background: var(--accent-cyan); box-shadow: 0 0 8px var(--accent-cyan); }
+
+    /* Control Buttons */
+    .btn-group-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .cmd-btn {
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: #2563eb; color: white; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-warning { background: #d97706; color: white; }
+    .btn-warning:hover { background: #b45309; }
+    .btn-danger { background: #dc2626; color: white; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-success { background: #059669; color: white; }
+    .btn-success:hover { background: #047857; }
+
+    /* JSON UART Terminal */
+    .terminal-box {
+      background: #060b17;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+      color: #38bdf8;
+      height: 110px;
+      overflow-y: auto;
+    }
+
+    @media (max-width: 1280px) {
+      .dashboard-container { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand-section">
+      <div class="brand-logo"><i class="fa-solid fa-trash-can"></i></div>
+      <div class="brand-title">
+        <h1>Smart Dustbin IoT Command Center</h1>
+        <p>ESP32 Dual-Sensor Edge Telemetry & Digital Twin System</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="status-badge" id="masterStatusBadge">
+        <div class="pulse-indicator"></div>
+        <span id="masterStatusText">EDGE NODE ONLINE (OK)</span>
+      </div>
+      
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <div style="background: #091020; border-bottom: 1px solid #213354; display: flex; padding: 0 32px; gap: 8px;">
+    <button id="btnTabDash" onclick="setTab('dashboard')" style="padding: 12px 20px; background: none; border: none; border-bottom: 3px solid #00d2ff; color: #00d2ff; font-size: 14px; font-weight: 600; cursor: pointer;"><i class="fa-solid fa-gauge-high"></i> Live Telemetry & Twin</button>
+    <button id="btnTabHow" onclick="setTab('how-it-works')" style="padding: 12px 20px; background: none; border: none; border-bottom: 3px solid transparent; color: #94a3b8; font-size: 14px; font-weight: 600; cursor: pointer;"><i class="fa-solid fa-diagram-project"></i> How This Project Works</button>
+    
+  </div>
+
+
+  <!-- DASHBOARD MAIN -->
+  <div id="dashMainView" class="dashboard-container">
+
+    <!-- ==================== COLUMN 1: DIGITAL TWIN ==================== -->
+    <div class="dash-card">
+      <div class="card-header">
+        <h2><i class="fa-solid fa-cube"></i> Virtual Physical Twin</h2>
+        <span style="font-size: 12px; color: var(--text-muted);">Real-Time 3D State</span>
+      </div>
+
+      <div class="dustbin-viewport">
+        <div class="sonar-emitter">
+          <i class="fa-solid fa-hand sonar-icon" id="handAnimIcon"></i>
+          <span style="font-size: 10px; color: var(--accent-cyan); margin-top: 4px;">HC-SR04 #1</span>
+        </div>
+
+        <div class="bin-rig">
+          <div class="bin-lid" id="twinLid">
+            <div class="lid-handle"></div>
+          </div>
+          <div class="bin-body">
+            <div class="waste-level-fill" id="twinFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slider 1: Hand Proximity -->
+      <div class="slider-box">
+        <div class="slider-info">
+          <span><i class="fa-solid fa-hand-holding-hand"></i> Hand Proximity Sensor (GPIO 5/18)</span>
+          <strong id="handLabel">40.0 cm</strong>
+        </div>
+        <input type="range" id="inputHand" min="2" max="60" value="40" oninput="runSimCycle()">
+        <small style="color: #64748b; font-size: 11px;">Approach &le; 15 cm to trigger automatic servo opening</small>
+      </div>
+
+      <!-- Slider 2: Waste Level Depth -->
+      <div class="slider-box">
+        <div class="slider-info">
+          <span><i class="fa-solid fa-layer-group"></i> Waste Distance Sensor (GPIO 19/23)</span>
+          <strong id="wasteLabel">40.0 cm</strong>
+        </div>
+        <input type="range" id="inputWaste" min="2" max="40" value="40" oninput="runSimCycle()">
+        <small style="color: #64748b; font-size: 11px;">Container Height: 40 cm | Offset: 2 cm</small>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="btn-group-grid">
+        <button class="cmd-btn btn-primary" onclick="manualToggleLid()">
+          <i class="fa-solid fa-door-open"></i> Toggle Lid
+        </button>
+        <button class="cmd-btn btn-warning" onclick="toggleAudioAlarm()">
+          <i class="fa-solid fa-volume-high" id="soundIconBtn"></i> Buzzer: ON
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== COLUMN 2: ANALYTICS & EDGE FORECAST ==================== -->
+    <div class="dash-card">
+      <div class="card-header">
+        <h2><i class="fa-solid fa-chart-pie"></i> Edge Telemetry & Analytics</h2>
+        <span style="font-size: 12px; color: var(--accent-cyan);"><i class="fa-solid fa-circle-dot"></i> Live Stream</span>
+      </div>
+
+      <!-- KPI Metrics -->
+      <div class="kpi-row">
+        <div class="kpi-box">
+          <div class="kpi-icon"><i class="fa-solid fa-percent"></i></div>
+          <div class="kpi-meta">
+            <h3>Fill Level</h3>
+            <div class="kpi-value" id="kpiFillRate">0.0 %</div>
+          </div>
+        </div>
+
+        <div class="kpi-box">
+          <div class="kpi-icon" style="color: var(--accent-blue);"><i class="fa-solid fa-compass"></i></div>
+          <div class="kpi-meta">
+            <h3>Lid Position</h3>
+            <div class="kpi-value" id="kpiLidAngle">0° (Closed)</div>
+          </div>
+        </div>
+
+        <div class="kpi-box">
+          <div class="kpi-icon" style="color: var(--accent-purple);"><i class="fa-solid fa-stopwatch"></i></div>
+          <div class="kpi-meta">
+            <h3>ESP32 Uptime</h3>
+            <div class="kpi-value" id="kpiUptime">0 s</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Edge Intelligence Insights -->
+      <div class="insights-grid">
+        <div class="insight-card">
+          <span>Fill Velocity</span>
+          <h4 id="edgeVelocity">+0.0 %/hr</h4>
+        </div>
+        <div class="insight-card">
+          <span>Time to Overflow</span>
+          <h4 id="edgeTTO">> 24 hrs</h4>
+        </div>
+        <div class="insight-card">
+          <span>Dispatch Priority</span>
+          <h4 id="edgePriority" style="color: var(--accent-green);">P3 - Normal</h4>
+        </div>
+      </div>
+
+      <!-- Time Series Chart -->
+      <div class="chart-panel">
+        <canvas id="liveTelemetryChart"></canvas>
+      </div>
+    </div>
+
+    <!-- ==================== COLUMN 3: HARDWARE & CONTROLS ==================== -->
+    <div class="dash-card">
+      <div class="card-header">
+        <h2><i class="fa-solid fa-microchip"></i> Hardware Diagnostics</h2>
+        <span style="font-size: 12px; color: var(--text-muted);">ESP32 Pinout</span>
+      </div>
+
+      <!-- Virtual OLED Screen -->
+      <div class="oled-hardware-unit">
+        <div class="oled-header">
+          <span>SMART DUSTBIN IoT</span>
+          <span id="oledStatusTag">[ OK ]</span>
+        </div>
+        <div id="oledFillText">Fill: 0.0% (0.0 cm)</div>
+        <div class="oled-prog-track">
+          <div class="oled-prog-bar" id="oledProgressBar"></div>
+        </div>
+        <div id="oledLidText">Lid: CLOSED (Auto)</div>
+        <div id="oledDistText">Hand: 40cm | Waste: 40cm</div>
+        <div style="color: #64748b; font-size: 11px; margin-top: 4px;">Node IP: 192.168.4.1</div>
+      </div>
+
+      <!-- GPIO Matrix -->
+      <div class="gpio-matrix">
+        <div class="gpio-cell">
+          <span>GPIO 5 (Hand Trig)</span>
+          <div class="led-dot blue-active"></div>
+        </div>
+        <div class="gpio-cell">
+          <span>GPIO 18 (Hand Echo)</span>
+          <div class="led-dot blue-active"></div>
+        </div>
+        <div class="gpio-cell">
+          <span>GPIO 19 (Level Trig)</span>
+          <div class="led-dot blue-active"></div>
+        </div>
+        <div class="gpio-cell">
+          <span>GPIO 23 (Level Echo)</span>
+          <div class="led-dot blue-active"></div>
+        </div>
+        <div class="gpio-cell">
+          <span>GPIO 13 (Servo PWM)</span>
+          <div class="led-dot" id="pinServo"></div>
+        </div>
+        <div class="gpio-cell">
+          <span>GPIO 15 (Buzzer)</span>
+          <div class="led-dot" id="pinBuzzer"></div>
+        </div>
+        <div class="gpio-cell">
+          <span>GPIO 4 (Green LED)</span>
+          <div class="led-dot green-active" id="pinGreen"></div>
+        </div>
+        <div class="gpio-cell">
+          <span>GPIO 2 (Red LED)</span>
+          <div class="led-dot" id="pinRed"></div>
+        </div>
+      </div>
+
+      <!-- JSON Telemetry Stream -->
+      <div>
+        <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 6px;">
+          <i class="fa-solid fa-terminal"></i> Serial JSON Stream (115200 baud)
+        </div>
+        <div class="terminal-box" id="jsonTerminal"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SCRIPT LOGIC -->
+  <script>
+    // Audio Synthesizer for Piezo Buzzer
+    let audioContext = null;
+    let audioMuted = false;
+    function triggerPiezoBuzzerTone() {
+      if (audioMuted) return;
+      try {
+        if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.type = 'square';
+        osc.frequency.value = 2400; // 2.4 kHz standard piezo resonance
+        gain.gain.value = 0.07;
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+        osc.start();
+        osc.stop(audioContext.currentTime + 0.15);
+      } catch (err) {}
+    }
+
+    function toggleAudioAlarm() {
+      audioMuted = !audioMuted;
+      document.getElementById('soundIconBtn').className = audioMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
+      document.querySelector('.btn-warning').innerText = audioMuted ? 'Buzzer: MUTED' : 'Buzzer: ON';
+    }
+
+    // Chart.js Configuration
+    const chartCanvas = document.getElementById('liveTelemetryChart').getContext('2d');
+    const telemetryChart = new Chart(chartCanvas, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: 'Waste Fill (%)',
+            data: [],
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.15)',
+            tension: 0.35,
+            fill: true
+          },
+          {
+            label: 'Hand Distance (cm)',
+            data: [],
+            borderColor: '#00d2ff',
+            borderDash: [4, 4],
+            tension: 0.2,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { min: 0, max: 100, grid: { color: '#1f2e4d' }, ticks: { color: '#94a3b8' } },
+          x: { grid: { color: '#1f2e4d' }, ticks: { color: '#94a3b8' } }
+        },
+        plugins: {
+          legend: { labels: { color: '#f8fafc', font: { size: 11 } } }
+        }
+      }
+    });
+
+    let lidIsOpen = false;
+    let manualHoldActive = false;
+    let closeTimeoutId = null;
+    let uptimeSec = 0;
+    const BIN_HEIGHT_TOTAL = 40.0;
+    const SENSOR_CLEARANCE = 2.0;
+
+    function runSimCycle() {
+      const handDist = parseFloat(document.getElementById('inputHand').value);
+      const wasteDist = parseFloat(document.getElementById('inputWaste').value);
+
+      document.getElementById('handLabel').innerText = handDist.toFixed(1) + ' cm';
+      document.getElementById('wasteLabel').innerText = wasteDist.toFixed(1) + ' cm';
+
+      // Mathematical Fill Percentage Calculation
+      const effectiveDepth = BIN_HEIGHT_TOTAL - SENSOR_CLEARANCE; // 38.0 cm
+      const wasteDepth = BIN_HEIGHT_TOTAL - wasteDist;
+      let fillPercentage = (wasteDepth / effectiveDepth) * 100.0;
+      fillPercentage = Math.max(0, Math.min(100, fillPercentage));
+
+      // Hand Proximity Trigger Logic (<= 15 cm)
+      if (handDist <= 15.0 && !lidIsOpen) {
+        setServoLidState(true);
+      } else if (lidIsOpen && handDist > 15.0 && !manualHoldActive) {
+        if (!closeTimeoutId) {
+          closeTimeoutId = setTimeout(() => {
+            setServoLidState(false);
+            closeTimeoutId = null;
+          }, 3500);
+        }
+      } else if (handDist <= 15.0 && closeTimeoutId) {
+        clearTimeout(closeTimeoutId);
+        closeTimeoutId = null;
+      }
+
+      // Update Visual Twin
+      const twinFill = document.getElementById('twinFill');
+      twinFill.style.height = fillPercentage + '%';
+
+      const isCritical = fillPercentage >= 85.0;
+      const isWarning = fillPercentage >= 70.0 && !isCritical;
+
+      twinFill.className = 'waste-level-fill' + (isCritical ? ' state-danger' : (isWarning ? ' state-warn' : ''));
+
+      // Header Status & Hardware LEDs
+      const badge = document.getElementById('masterStatusBadge');
+      const badgeText = document.getElementById('masterStatusText');
+      const pinGreen = document.getElementById('pinGreen');
+      const pinRed = document.getElementById('pinRed');
+      const pinBuzzer = document.getElementById('pinBuzzer');
+
+      if (isCritical) {
+        badge.style.borderColor = 'var(--accent-red)';
+        badge.style.color = 'var(--accent-red)';
+        badge.style.background = 'rgba(239, 68, 68, 0.15)';
+        badgeText.innerText = 'CRITICAL FULL (85%+)';
+        pinRed.className = 'led-dot red-active';
+        pinGreen.className = 'led-dot';
+        pinBuzzer.className = 'led-dot red-active';
+        document.getElementById('edgePriority').innerText = 'P1 - Urgent';
+        document.getElementById('edgePriority').style.color = 'var(--accent-red)';
+        triggerPiezoBuzzerTone();
+      } else if (isWarning) {
+        badge.style.borderColor = 'var(--accent-yellow)';
+        badge.style.color = 'var(--accent-yellow)';
+        badge.style.background = 'rgba(245, 158, 11, 0.15)';
+        badgeText.innerText = 'WARNING FILL LEVEL';
+        pinRed.className = 'led-dot red-active';
+        pinGreen.className = 'led-dot green-active';
+        pinBuzzer.className = 'led-dot';
+        document.getElementById('edgePriority').innerText = 'P2 - Moderate';
+        document.getElementById('edgePriority').style.color = 'var(--accent-yellow)';
+      } else {
+        badge.style.borderColor = 'var(--accent-green)';
+        badge.style.color = 'var(--accent-green)';
+        badge.style.background = 'rgba(16, 185, 129, 0.12)';
+        badgeText.innerText = 'EDGE NODE ONLINE (OK)';
+        pinRed.className = 'led-dot';
+        pinGreen.className = 'led-dot green-active';
+        pinBuzzer.className = 'led-dot';
+        document.getElementById('edgePriority').innerText = 'P3 - Normal';
+        document.getElementById('edgePriority').style.color = 'var(--accent-green)';
+      }
+
+      // Update KPI
+      document.getElementById('kpiFillRate').innerText = fillPercentage.toFixed(1) + ' %';
+      document.getElementById('kpiFillRate').style.color = isCritical ? 'var(--accent-red)' : (isWarning ? 'var(--accent-yellow)' : 'var(--accent-cyan)');
+
+      // Update OLED
+      document.getElementById('oledStatusTag').innerText = isCritical ? '[FULL]' : (isWarning ? '[WARN]' : '[ OK ]');
+      document.getElementById('oledFillText').innerText = `Fill: ${fillPercentage.toFixed(1)}% (${wasteDepth.toFixed(1)}cm)`;
+      document.getElementById('oledProgressBar').style.width = fillPercentage + '%';
+      document.getElementById('oledLidText').innerText = `Lid: ${lidIsOpen ? 'OPEN (Auto)' : 'CLOSED'}`;
+      document.getElementById('oledDistText').innerText = `Hand:${handDist.toFixed(0)}cm | Waste:${wasteDist.toFixed(0)}cm`;
+
+      // Update Forecasting
+      const estHours = isCritical ? '0.2 hrs' : (isWarning ? '2.4 hrs' : '14.8 hrs');
+      document.getElementById('edgeTTO').innerText = estHours;
+      document.getElementById('edgeVelocity').innerText = `+${(fillPercentage * 0.12).toFixed(1)} %/hr`;
+
+      // Telemetry Output
+      appendTerminalLog(handDist, wasteDist, fillPercentage, isCritical ? 'CRITICAL_FULL' : (isWarning ? 'WARNING' : 'NORMAL_OK'));
+    }
+
+    function setServoLidState(open) {
+      lidIsOpen = open;
+      document.getElementById('twinLid').className = 'bin-lid' + (open ? ' lid-open' : '');
+      document.getElementById('kpiLidAngle').innerText = open ? '95° (Open)' : '0° (Closed)';
+      document.getElementById('kpiLidAngle').style.color = open ? 'var(--accent-cyan)' : '#fff';
+      document.getElementById('pinServo').className = open ? 'led-dot blue-active' : 'led-dot';
+      document.getElementById('oledLidText').innerText = `Lid: ${open ? 'OPEN (Auto)' : 'CLOSED'}`;
+    }
+
+    function manualToggleLid() {
+      manualHoldActive = !lidIsOpen;
+      setServoLidState(!lidIsOpen);
+    }
+
+    let cycleCount = 0;
+    function appendTerminalLog(hand, waste, fill, state) {
+      cycleCount++;
+      const timeStamp = new Date().toLocaleTimeString();
+      const payload = `{"ts":"${timeStamp}","hand_cm":${hand.toFixed(1)},"waste_cm":${waste.toFixed(1)},"fill_pct":${fill.toFixed(1)},"lid":"${lidIsOpen?'OPEN':'CLOSED'}","status":"${state}"}`;
+
+      const terminal = document.getElementById('jsonTerminal');
+      terminal.innerHTML += `<div>${payload}</div>`;
+      terminal.scrollTop = terminal.scrollHeight;
+
+      if (cycleCount % 2 === 0) {
+        if (telemetryChart.data.labels.length > 14) {
+          telemetryChart.data.labels.shift();
+          telemetryChart.data.datasets[0].data.shift();
+          telemetryChart.data.datasets[1].data.shift();
+        }
+        telemetryChart.data.labels.push(timeStamp);
+        telemetryChart.data.datasets[0].data.push(fill);
+        telemetryChart.data.datasets[1].data.push(hand);
+        telemetryChart.update('none');
+      }
+    }
+
+    setInterval(() => {
+      uptimeSec++;
+      document.getElementById('kpiUptime').innerText = uptimeSec + ' s';
+      runSimCycle();
+    }, 1000);
+
+    runSimCycle();
+  </script>
+
+  <!-- HOW IT WORKS TAB -->
+  <div id="viewHowItWorks" style="display: none; max-width: 1400px; margin: 0 auto; padding: 28px 32px;">
+    <h2 style="color: #00d2ff; font-size: 22px; margin-bottom: 20px;"><i class="fa-solid fa-circle-nodes"></i> Complete Step-by-Step Embedded Workflow</h2>
+
+    <div style="display: grid; gap: 16px;">
+      <div style="background: #0d1527; border: 1px solid #213354; border-radius: 12px; padding: 20px; display: flex; gap: 20px; align-items: center;">
+        <div style="min-width: 52px; height: 52px; border-radius: 12px; background: #00d2ff; color: #000; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center;">1</div>
+        <div>
+          <h3 style="color: #00d2ff; font-size: 16px; margin-bottom: 4px;">Object / Hand Proximity Detection (HC-SR04 #1)</h3>
+          <p style="color: #94a3b8; font-size: 13px; line-height: 1.5;">The front sensor emits 40 kHz ultrasonic pulses. When a hand is detected &le; 15 cm, the ESP32 captures the Echo pulse width duration and flags proximity.</p>
+        </div>
+      </div>
+
+      <div style="background: #0d1527; border: 1px solid #213354; border-radius: 12px; padding: 20px; display: flex; gap: 20px; align-items: center;">
+        <div style="min-width: 52px; height: 52px; border-radius: 12px; background: #3b82f6; color: #fff; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center;">2</div>
+        <div>
+          <h3 style="color: #3b82f6; font-size: 16px; margin-bottom: 4px;">Servo Motor Lid Actuation (50Hz PWM)</h3>
+          <p style="color: #94a3b8; font-size: 13px; line-height: 1.5;">The ESP32 outputs a 50Hz PWM signal on GPIO 13 to rotate the SG90 servo from 0 deg (Closed) to 95 deg (Open) in 180ms.</p>
+        </div>
+      </div>
+
+      <div style="background: #0d1527; border: 1px solid #213354; border-radius: 12px; padding: 20px; display: flex; gap: 20px; align-items: center;">
+        <div style="min-width: 52px; height: 52px; border-radius: 12px; background: #10b981; color: #000; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center;">3</div>
+        <div>
+          <h3 style="color: #10b981; font-size: 16px; margin-bottom: 4px;">Auto-Close Debounce & Safety Hold</h3>
+          <p style="color: #94a3b8; font-size: 13px; line-height: 1.5;">A non-blocking millis() timer holds the lid open for 3.5s. As long as the hand stays near the sensor, the lid stays open; once cleared, it closes automatically.</p>
+        </div>
+      </div>
+
+      <div style="background: #0d1527; border: 1px solid #213354; border-radius: 12px; padding: 20px; display: flex; gap: 20px; align-items: center;">
+        <div style="min-width: 52px; height: 52px; border-radius: 12px; background: #f59e0b; color: #000; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center;">4</div>
+        <div>
+          <h3 style="color: #f59e0b; font-size: 16px; margin-bottom: 4px;">Waste Depth Sensing & 5-Tap Moving Average Filter (HC-SR04 #2)</h3>
+          <p style="color: #94a3b8; font-size: 13px; line-height: 1.5;">Downward-facing sensor measures the waste height. A 5-point moving average filter eliminates ultrasonic noise from uneven trash heaps.</p>
+        </div>
+      </div>
+
+      <div style="background: #0d1527; border: 1px solid #213354; border-radius: 12px; padding: 20px; display: flex; gap: 20px; align-items: center;">
+        <div style="min-width: 52px; height: 52px; border-radius: 12px; background: #ef4444; color: #fff; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center;">5</div>
+        <div>
+          <h3 style="color: #ef4444; font-size: 16px; margin-bottom: 4px;">3-Tier Alerting (OLED, LEDs, Buzzer, Web Dashboard)</h3>
+          <p style="color: #94a3b8; font-size: 13px; line-height: 1.5;">Normal (&lt;70%): Green LED solid | Warning (70-85%): Red LED blinks | Critical Full (&ge;85%): Red LED solid, 2.4 kHz Piezo Buzzer chirps, and telemetry alerts sanitation staff!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WOKWI GUIDE TAB -->
+  
+
+<script>
+    function setTab(tabName) {
+      document.getElementById('btnTabDash').style.color = '#94a3b8';
+      document.getElementById('btnTabDash').style.borderBottomColor = 'transparent';
+      document.getElementById('btnTabHow').style.color = '#94a3b8';
+      document.getElementById('btnTabHow').style.borderBottomColor = 'transparent';
+      
+      
+
+      document.getElementById('dashMainView').style.display = 'none';
+      document.getElementById('viewHowItWorks').style.display = 'none';
+      
+
+      if (tabName === 'dashboard') {
+        document.getElementById('btnTabDash').style.color = '#00d2ff';
+        document.getElementById('btnTabDash').style.borderBottomColor = '#00d2ff';
+        document.getElementById('dashMainView').style.display = 'grid';
+      } else if (tabName === 'how-it-works') {
+        document.getElementById('btnTabHow').style.color = '#00d2ff';
+        document.getElementById('btnTabHow').style.borderBottomColor = '#00d2ff';
+        document.getElementById('viewHowItWorks').style.display = 'block';
+      } else if (tabName === 'wokwi-guide') {
+        document.getElementById('btnTabWokwi').style.color = '#00d2ff';
+        document.getElementById('btnTabWokwi').style.borderBottomColor = '#00d2ff';
+        document.getElementById('viewWokwiGuide').style.display = 'block';
+      }
+    }
+</script>
+</body>
+</html>
